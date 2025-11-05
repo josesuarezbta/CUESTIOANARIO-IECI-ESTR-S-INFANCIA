@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard IECI - Bienestar Infantil</title>
+    <script src="https://cdn.plot.ly/plotly-2.26.0.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Georgia', serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
+        .dashboard-container { max-width: 1400px; margin: 0 auto; background: white; border-radius: 20px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+        .hero-header { background: linear-gradient(135deg, #FF6B6B 0%, #4ECDC4 100%); color: white; padding: 60px 40px; text-align: center; position: relative; overflow: hidden; }
+        .hero-header h1 { font-size: 3em; margin-bottom: 15px; font-family: 'Segoe UI', sans-serif; text-shadow: 3px 3px 6px rgba(0,0,0,0.3); }
+        .hero-subtitle { font-size: 1.5em; font-style: italic; opacity: 0.95; margin-bottom: 20px; }
+        .tabs-container { background: #f8f9fa; border-bottom: 4px solid #FF6B6B; display: flex; position: sticky; top: 0; z-index: 1000; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .tab { flex: 1; padding: 18px 10px; text-align: center; background: #e9ecef; cursor: pointer; border-right: 1px solid #ddd; font-weight: 600; font-family: 'Segoe UI', sans-serif; transition: all 0.3s ease; font-size: 0.95em; }
+        .tab:hover { background: #dee2e6; transform: translateY(-2px); }
+        .tab.active { background: white; color: #FF6B6B; border-bottom: 4px solid #FF6B6B; margin-bottom: -4px; font-weight: 700; }
+        .tab-content { display: none; padding: 50px; }
+        .tab-content.active { display: block; animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .story-intro { background: linear-gradient(135deg, #FFF5F5 0%, #F0FFFF 100%); padding: 50px; border-radius: 20px; margin-bottom: 50px; border-left: 8px solid #FF6B6B; box-shadow: 0 5px 20px rgba(0,0,0,0.05); }
+        .story-intro h2 { color: #FF6B6B; font-size: 2.5em; margin-bottom: 25px; font-family: 'Segoe UI', sans-serif; }
+        .story-intro p { font-size: 1.3em; line-height: 2; color: #555; margin-bottom: 20px; }
+        .highlight-number { font-size: 2.5em; font-weight: bold; color: #FF6B6B; display: inline-block; margin: 0 8px; font-family: 'Segoe UI', sans-serif; }
+        .section-title { font-size: 2.2em; color: #333; margin: 60px 0 30px 0; padding-bottom: 20px; border-bottom: 4px solid #4ECDC4; font-family: 'Segoe UI', sans-serif; }
+        .narrative-text { font-size: 1.25em; line-height: 2; color: #444; margin: 30px 0; padding: 30px; background: #FAFAFA; border-radius: 15px; border-left: 5px solid #4ECDC4; }
+        .viz-container { margin: 40px 0; border-radius: 15px; min-height: 400px; }
+        .viz-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 25px; margin: 40px 0; }
+        .story-card { background: white; padding: 35px; border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.08); border-left: 6px solid #FF6B6B; margin: 30px 0; }
+        .story-card h3 { color: #FF6B6B; font-size: 1.7em; margin-bottom: 20px; font-family: 'Segoe UI', sans-serif; }
+        .story-card p { font-size: 1.15em; line-height: 1.9; color: #555; margin-bottom: 15px; }
+        .key-insight { background: #FFF9E6; padding: 30px; border-radius: 15px; border-left: 8px solid #FFD700; margin: 35px 0; }
+        .key-insight h4 { color: #F39C12; margin-bottom: 15px; font-size: 1.5em; font-family: 'Segoe UI', sans-serif; }
+        .casos-table { background: white; border-radius: 15px; overflow: hidden; box-shadow: 0 5px 20px rgba(0,0,0,0.1); margin: 30px 0; }
+        .casos-table table { width: 100%; border-collapse: collapse; font-family: 'Segoe UI', sans-serif; }
+        .casos-table th { background: linear-gradient(135deg, #2C3E50 0%, #34495E 100%); color: white; padding: 18px; text-align: left; font-weight: 600; font-size: 0.95em; }
+        .casos-table td { padding: 15px 18px; border-bottom: 1px solid #eee; font-size: 0.95em; }
+        .casos-table tr:hover { background: #F5F5F5; }
+        .valor-grave { color: #E74C3C; font-weight: bold; font-size: 1.1em; }
+        .alert-critical { background: linear-gradient(135deg, #FFEBEE 0%, #FFCDD2 100%); padding: 35px; border-radius: 15px; border-left: 8px solid #E74C3C; margin: 40px 0; }
+        .alert-critical h3 { color: #E74C3C; font-size: 1.8em; margin-bottom: 20px; font-family: 'Segoe UI', sans-serif; }
+        
+        /* ESTILOS PARA RESUMEN FINAL */
+        .resumen-ejecutivo { background: linear-gradient(135deg, #E8EAF6 0%, #F3E5F5 100%); padding: 40px; border-radius: 20px; margin-bottom: 40px; border-left: 8px solid #667eea; }
+        .resumen-ejecutivo h2 { color: #667eea; font-size: 2.3em; margin-bottom: 25px; font-family: 'Segoe UI', sans-serif; }
+        .hallazgo-principal { background: white; padding: 30px; border-radius: 15px; margin: 20px 0; border-left: 6px solid #4ECDC4; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+        .hallazgo-principal h4 { color: #4ECDC4; font-size: 1.4em; margin-bottom: 15px; font-family: 'Segoe UI', sans-serif; }
+        .hallazgo-principal ul { margin-left: 20px; line-height: 1.8; }
+        .hallazgo-principal li { margin: 10px 0; font-size: 1.1em; }
+        .recomendacion-box { background: linear-gradient(135deg, #E8F5E9 0%, #F1F8E9 100%); padding: 30px; border-radius: 15px; margin: 30px 0; border-left: 8px solid #4CAF50; }
+        .recomendacion-box h4 { color: #2E7D32; font-size: 1.5em; margin-bottom: 20px; font-family: 'Segoe UI', sans-serif; }
+        .conclusiones-finales { background: linear-gradient(135deg, #FFF9C4 0%, #FFECB3 100%); padding: 35px; border-radius: 15px; margin: 30px 0; border-left: 8px solid #FFA000; }
+        
+        /* ESTILOS PARA COMENTARIOS */
+        .comentarios-section { background: linear-gradient(135deg, #E3F2FD 0%, #F3E5F5 100%); padding: 50px; border-radius: 20px; margin: 60px 0 40px 0; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .comentarios-section h2 { color: #667eea; font-size: 2.2em; margin-bottom: 25px; font-family: 'Segoe UI', sans-serif; text-align: center; }
+        .form-group { margin-bottom: 25px; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 10px; color: #333; font-size: 1.05em; font-family: 'Segoe UI', sans-serif; }
+        .form-group select, .form-group input, .form-group textarea { width: 100%; padding: 15px; border: 2px solid #ddd; border-radius: 10px; font-size: 1em; font-family: 'Segoe UI', sans-serif; transition: all 0.3s ease; }
+        .form-group select:focus, .form-group input:focus, .form-group textarea:focus { border-color: #667eea; outline: none; box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1); }
+        .form-group textarea { min-height: 120px; resize: vertical; font-family: 'Georgia', serif; }
+        .btn-enviar { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 18px 40px; border: none; border-radius: 30px; font-size: 1.15em; font-weight: 600; cursor: pointer; font-family: 'Segoe UI', sans-serif; box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4); transition: all 0.3s ease; display: block; margin: 30px auto 0; }
+        .btn-enviar:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6); }
+        .comentarios-lista { background: white; padding: 30px; border-radius: 15px; margin-top: 40px; max-height: 500px; overflow-y: auto; box-shadow: inset 0 2px 10px rgba(0,0,0,0.05); }
+        .comentario-item { padding: 20px; border-left: 4px solid #667eea; background: #F8F9FA; margin-bottom: 20px; border-radius: 10px; }
+        .comentario-header { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 0.9em; color: #666; font-family: 'Segoe UI', sans-serif; }
+        .comentario-rol { font-weight: 600; color: #667eea; }
+        .comentario-texto { color: #333; line-height: 1.6; font-size: 1.05em; }
+        .mensaje-exito { background: #D4EDDA; color: #155724; padding: 15px; border-radius: 10px; margin-top: 20px; display: none; border-left: 4px solid #28A745; }
+        .mensaje-error { background: #F8D7DA; color: #721C24; padding: 15px; border-radius: 10px; margin-top: 20px; display: none; border-left: 4px solid #DC3545; }
+        .config-pendiente { background: #FFF3CD; color: #856404; padding: 20px; border-radius: 10px; border-left: 4px solid #FFC107; text-align: center; }
+        
+        .footer { background: linear-gradient(135deg, #2C3E50 0%, #34495E 100%); color: white; padding: 40px; text-align: center; font-family: 'Segoe UI', sans-serif; }
+        @media (max-width: 768px) {
+            .hero-header h1 { font-size: 2em; }
+            .tab { padding: 15px 8px; font-size: 0.85em; }
+            .viz-grid { grid-template-columns: 1fr; }
+            .tab-content { padding: 30px 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <div class="hero-header">
+            <h1>📚 El Bienestar de Nuestros Niños y Niñas</h1>
+            <div class="hero-subtitle">Dashboard IECI - Inventario de Estrés Cotidiano Infantil</div>
+        </div>
+        
+        <div class="tabs-container">
+            <div class="tab active" onclick="cambiarTab('historia')">🌟 La Historia</div>
+            <div class="tab" onclick="cambiarTab('protagonistas')">👦👧 Los Protagonistas</div>
+            <div class="tab" onclick="cambiarTab('accion')">⚠️ Acción</div>
+            <div class="tab" onclick="cambiarTab('datos')">📊 Datos</div>
+            <div class="tab" onclick="cambiarTab('resumen')">📋 Resumen Final</div>
+        </div>
+        
+        <!-- PESTAÑA 1: LA HISTORIA -->
+        <div id="historia" class="tab-content active">
+            <div class="story-intro">
+                <h2>Capítulo 1: El Panorama General</h2>
+                <p>En dos colegios de nuestra comunidad, <strong>49 niños y niñas</strong> de 5º y 6º de Primaria nos abrieron sus corazones.</p>
+                <p>La primera buena noticia: <span class="highlight-number">86%</span> de estos estudiantes están bien.</p>
+            </div>
+            
+            <h2 class="section-title">📊 ¿En qué ámbitos necesitan más atención?</h2>
+            <div id="grafico_barras" class="viz-container"></div>
+            
+            <div class="narrative-text">
+                Este gráfico nos cuenta: <strong>la salud es donde más estudiantes necesitan apoyo</strong>.
+            </div>
+            
+            <h2 class="section-title">🥗 Los Medidores de Estrés</h2>
+            <div class="viz-grid">
+                <div id="gauge_salud"></div>
+                <div id="gauge_escolar"></div>
+                <div id="gauge_familiar"></div>
+            </div>
+        </div>
+        
+        <!-- PESTAÑA 2: LOS PROTAGONISTAS -->
+        <div id="protagonistas" class="tab-content">
+            <div class="story-intro">
+                <h2>Capítulo 2: Conociendo a los Protagonistas</h2>
+                <p>Cada grupo tiene su propia historia.</p>
+            </div>
+            
+            <h2 class="section-title">👦👧 Niños y Niñas</h2>
+            <div id="grafico_sexo" class="viz-container"></div>
+            
+            <h2 class="section-title">🏫 Dos Colegios</h2>
+            <div id="grafico_radar" class="viz-container"></div>
+        </div>
+        
+        <!-- PESTAÑA 3: ACCIÓN -->
+        <div id="accion" class="tab-content">
+            <div class="alert-critical">
+                <h3>🚨 Casos Prioritarios</h3>
+                <p style="font-size: 1.15em; line-height: 1.8; color: #555; margin-top: 15px;">
+                    <strong>6 estudiantes</strong> requieren atención inmediata.
+                </p>
+            </div>
+            
+            <div class="casos-table">
+                <table id="tabla_casos"></table>
+            </div>
+            
+            <h2 class="section-title">🎯 Perfiles de Riesgo</h2>
+            <div id="grafico_perfiles" class="viz-container"></div>
+        </div>
+        
+        <!-- PESTAÑA 4: DATOS -->
+        <div id="datos" class="tab-content">
+            <h2 class="section-title">📊 Estadísticas</h2>
+            <div class="casos-table">
+                <table id="tabla_estadisticas"></table>
+            </div>
+            
+            <h2 class="section-title">📈 Correlaciones</h2>
+            <div id="grafico_correlaciones" class="viz-container"></div>
+        </div>
+        
+        <!-- PESTAÑA 5: RESUMEN FINAL -->
+        <div id="resumen" class="tab-content">
+            <div class="resumen-ejecutivo">
+                <h2>📋 Resumen Ejecutivo e Informe Completo</h2>
+                <p style="font-size: 1.2em; line-height: 1.8; color: #555;">
+                    Este informe presenta los hallazgos principales del análisis del Inventario de Estrés Cotidiano Infantil (IECI) 
+                    aplicado a <strong>49 estudiantes</strong> de 5º y 6º de Primaria en dos centros educativos.
+                </p>
+            </div>
+            
+            <div class="hallazgo-principal">
+                <h4>🎯 Hallazgos Principales</h4>
+                <ul>
+                    <li><strong>Panorama General Positivo:</strong> El 86% (42 estudiantes) presentan bajo riesgo de estrés, con puntuaciones dentro de rangos normales.</li>
+                    <li><strong>Ámbito Crítico - SALUD:</strong> Identificados 6 casos graves (12.2%) que requieren intervención inmediata. Este es el ámbito con mayor necesidad de atención.</li>
+                    <li><strong>Caso Prioritario (N620):</strong> Único estudiante con estrés grave simultáneo en SALUD (67) y FAMILIAR (68). Requiere coordinación multidisciplinar urgente.</li>
+                    <li><strong>Diferencias por Sexo:</strong> Los varones muestran medias más altas en todos los ámbitos (+3.4 puntos en estrés total vs mujeres). El 21% de varones vs 5% de mujeres presentan sintomatología.</li>
+                    <li><strong>Diferencias entre Colegios:</strong> La Cuesta presenta estrés familiar significativamente más alto (47.5 vs 42.0 en Nicolás Díaz Dorta), sugiriendo necesidades diferenciadas.</li>
+                    <li><strong>Independencia de Ámbitos:</strong> Correlaciones bajas-moderadas (r=0.19-0.36) confirman que cada ámbito mide aspectos diferentes del estrés.</li>
+                </ul>
+            </div>
+            
+            <div class="hallazgo-principal">
+                <h4>📊 Datos Clave por Ámbito</h4>
+                <ul>
+                    <li><strong>SALUD:</strong> Media=48.4, DT=8.9 | 6 casos graves (12.2%), 2 leves (4.1%)</li>
+                    <li><strong>ESCOLAR:</strong> Media=45.7, DT=8.5 | 0 casos graves, 6 leves (12.2%)</li>
+                    <li><strong>FAMILIAR:</strong> Media=44.2, DT=8.4 | 2 casos graves (4.1%), 2 leves (4.1%)</li>
+                    <li><strong>ESTRÉS TOTAL:</strong> Media=45.4, DT=7.4 | 0 casos graves, 5 leves (10.2%)</li>
+                </ul>
+                <p style="margin-top: 15px;"><strong>Nota:</strong> Las medias por debajo de 50 indican que globalmente esta muestra presenta niveles inferiores a la referencia poblacional.</p>
+            </div>
+            
+            <div class="recomendacion-box">
+                <h4>🎯 Recomendaciones de Actuación</h4>
+                
+                <h5 style="color: #2E7D32; margin: 20px 0 10px 0;">INMEDIATO (0-1 mes):</h5>
+                <ul style="margin-left: 20px; line-height: 1.8;">
+                    <li>Revisión médica urgente de los 6 casos con estrés grave en salud</li>
+                    <li>Entrevista familiar y evaluación psicológica del caso N620 (prioridad máxima)</li>
+                    <li>Activación del Equipo FARO y Equipo de Familias para casos críticos</li>
+                    <li>Coordinación con Técnico de Promoción Salud para intervención</li>
+                </ul>
+                
+                <h5 style="color: #2E7D32; margin: 20px 0 10px 0;">CORTO PLAZO (1-3 meses):</h5>
+                <ul style="margin-left: 20px; line-height: 1.8;">
+                    <li>Talleres de higiene del sueño y gestión emocional (Psicóloga Eq. Familia)</li>
+                    <li>Programa de educación en salud física y mental en ambos colegios</li>
+                    <li>Grupos de apoyo familiar especialmente en Colegio La Cuesta (Educadora Familiar)</li>
+                    <li>Formación a Profesorado 5º y 6º en detección de señales de alerta</li>
+                    <li>Intervención diferenciada por sexo (estrategias específicas para varones)</li>
+                </ul>
+                
+                <h5 style="color: #2E7D32; margin: 20px 0 10px 0;">MEDIO-LARGO PLAZO (3-12 meses):</h5>
+                <ul style="margin-left: 20px; line-height: 1.8;">
+                    <li>Incorporar técnicos de Promoción Salud permanentes en centros educativos</li>
+                    <li>Protocolos de detección temprana con Trabajadora Social Eq. FARO</li>
+                    <li>Programas preventivos de mindfulness y educación emocional curricular</li>
+                    <li>Coordinación estable entre Técnico Servicios Sociales, equipos educativos y sanitarios</li>
+                    <li>Evaluación longitudinal para seguimiento de casos y eficacia de intervenciones</li>
+                </ul>
+                
+                <h5 style="color: #2E7D32; margin: 20px 0 10px 0;">COORDINACIÓN MULTIDISCIPLINAR:</h5>
+                <p style="margin-left: 20px; line-height: 1.8;">
+                    Presentar estos hallazgos en la <strong>Mesa de Salud</strong> para coordinar actuaciones entre: 
+                    Técnico Promoción Salud, Técnico Participación Ciudadana e Igualdad, Técnico Servicios Sociales, 
+                    Profesorado, Educadora Familiar, Trabajadora Social y Psicóloga Eq. Familias, Equipo FARO (Pedagogo, Psicóloga, Trabajadora Social).
+                </p>
+            </div>
+            
+            <div class="hallazgo-principal">
+                <h4>👥 Casos Críticos Identificados</h4>
+                <table style="width: 100%; border-collapse: collapse; margin-top: 20px;">
+                    <tr style="background: #f5f5f5;">
+                        <th style="padding: 12px; border: 1px solid #ddd;">Código</th>
+                        <th style="padding: 12px; border: 1px solid #ddd;">Perfil</th>
+                        <th style="padding: 12px; border: 1px solid #ddd;">Salud</th>
+                        <th style="padding: 12px; border: 1px solid #ddd;">Escolar</th>
+                        <th style="padding: 12px; border: 1px solid #ddd;">Familiar</th>
+                        <th style="padding: 12px; border: 1px solid #ddd;">Observaciones</th>
+                    </tr>
+                    <tr style="background: #ffebee;">
+                        <td style="padding: 12px; border: 1px solid #ddd;"><strong>N620</strong></td>
+                        <td style="padding: 12px; border: 1px solid #ddd;">Varón, 6º, N. Díaz Dorta</td>
+                        <td style="padding: 12px; border: 1px solid #ddd; color: #E74C3C; font-weight: bold;">67</td>
+                        <td style="padding: 12px; border: 1px solid #ddd;">48</td>
+                        <td style="padding: 12px; border: 1px solid #ddd; color: #E74C3C; font-weight: bold;">68</td>
+                        <td style="padding: 12px; border: 1px solid #ddd;"><strong>PRIORIDAD MÁXIMA</strong> - Doble ámbito grave</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 12px; border: 1px solid #ddd;"><strong>N507</strong></td>
+                        <td style="padding: 12px; border: 1px solid #ddd;">Mujer, 5º, N. Díaz Dorta</td>
+                        <td style="padding: 12px; border: 1px solid #ddd; color: #E74C3C; font-weight: bold;">69</td>
+                        <td style="padding: 12px; border: 1px solid #ddd;">48</td>
+                        <td style="padding: 12px; border: 1px solid #ddd;">44</td>
+                        <td style="padding: 12px; border: 1px solid #ddd;">Salud grave - Único caso mujer</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 12px; border: 1px solid #ddd;"><strong>N506</strong></td>
+                        <td style="padding: 12px; border: 1px solid #ddd;">Varón, 5º, N. Díaz Dorta</td>
+                        <td style="padding: 12px; border: 1px solid #ddd; color: #E74C3C; font-weight: bold;">67</td>
+                        <td style="padding: 12px; border: 1px solid #ddd; color: #F39C12;">62</td>
+                        <td style="padding: 12px; border: 1px solid #ddd;">43</td>
+                        <td style="padding: 12px; border: 1px solid #ddd;">Salud grave + Escolar leve</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 12px; border: 1px solid #ddd;"><strong>N614</strong></td>
+                        <td style="padding: 12px; border: 1px solid #ddd;">Varón, 6º, N. Díaz Dorta</td>
+                        <td style="padding: 12px; border: 1px solid #ddd; color: #E74C3C; font-weight: bold;">67</td>
+                        <td style="padding: 12px; border: 1px solid #ddd;">35</td>
+                        <td style="padding: 12px; border: 1px solid #ddd;">53</td>
+                        <td style="padding: 12px; border: 1px solid #ddd;">Salud grave</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 12px; border: 1px solid #ddd;"><strong>N618</strong></td>
+                        <td style="padding: 12px; border: 1px solid #ddd;">Varón, 6º, N. Díaz Dorta</td>
+                        <td style="padding: 12px; border: 1px solid #ddd; color: #E74C3C; font-weight: bold;">67</td>
+                        <td style="padding: 12px; border: 1px solid #ddd; color: #F39C12;">61</td>
+                        <td style="padding: 12px; border: 1px solid #ddd;">37</td>
+                        <td style="padding: 12px; border: 1px solid #ddd;">Salud grave + Escolar leve</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 12px; border: 1px solid #ddd;"><strong>L503</strong></td>
+                        <td style="padding: 12px; border: 1px solid #ddd;">Varón, 5º, La Cuesta</td>
+                        <td style="padding: 12px; border: 1px solid #ddd; color: #E74C3C; font-weight: bold;">67</td>
+                        <td style="padding: 12px; border: 1px solid #ddd;">56</td>
+                        <td style="padding: 12px; border: 1px solid #ddd;">36</td>
+                        <td style="padding: 12px; border: 1px solid #ddd;">Salud grave</td>
+                    </tr>
+                </table>
+            </div>
+            
+            <div class="conclusiones-finales">
+                <h4 style="color: #F57C00; font-size: 1.6em; margin-bottom: 20px; font-family: 'Segoe UI', sans-serif;">💡 Conclusiones Finales</h4>
+                <p style="font-size: 1.15em; line-height: 1.9; color: #555;">
+                    Este estudio revela que, si bien la mayoría de estudiantes presenta niveles saludables de estrés, 
+                    existe un <strong>grupo minoritario pero significativo</strong> que requiere atención especializada, 
+                    especialmente en el ámbito de la salud.
+                </p>
+                <p style="font-size: 1.15em; line-height: 1.9; color: #555; margin-top: 15px;">
+                    Las <strong>diferencias por sexo y entre colegios</strong> sugieren la necesidad de intervenciones diferenciadas 
+                    y contextualizadas. La detección temprana mediante herramientas como el IECI permite identificar casos 
+                    antes de que la sintomatología se agrave.
+                </p>
+                <p style="font-size: 1.15em; line-height: 1.9; color: #555; margin-top: 15px;">
+                    La <strong>coordinación entre los equipos multidisciplinares</strong> (Promoción Salud, Servicios Sociales, 
+                    Educadora Familiar, Equipos FARO y de Familias, Profesorado) es fundamental para abordar la complejidad 
+                    del estrés infantil desde una perspectiva integral.
+                </p>
+                <p style="font-size: 1.2em; line-height: 1.9; color: #E65100; margin-top: 25px; font-weight: 600;">
+                    → El bienestar infantil es una responsabilidad compartida. Los datos nos muestran dónde actuar, 
+                    pero son las personas y la coordinación entre equipos lo que marcará la diferencia en la vida de estos niños y niñas.
+                </p>
+            </div>
+            
+            <!-- SISTEMA DE COMENTARIOS -->
+            <div class="comentarios-section">
+                <h2>💬 Espacio de Diálogo Multidisciplinar</h2>
+                <p style="text-align: center; font-size: 1.15em; color: #555; margin-bottom: 30px; font-family: 'Segoe UI', sans-serif;">
+                    Comparte tu perspectiva, reflexión o propuesta de actuación. Este espacio permite el diálogo entre todos los equipos implicados.
+                </p>
+                
+                <form id="formComentarios" onsubmit="enviarComentario(event)">
+                    <div class="form-group">
+                        <label for="rol">Tu Rol / Función *</label>
+                        <select id="rol" required>
+                            <option value="">Selecciona tu rol...</option>
+                            <option value="Técnico Promoción Salud">Técnico Promoción Salud</option>
+                            <option value="Técnico Participación Ciudadana e Igualdad">Técnico Participación Ciudadana e Igualdad</option>
+                            <option value="Técnico Servicios Sociales">Técnico Servicios Sociales</option>
+                            <option value="Profesorado 5º Primaria">Profesorado 5º Primaria</option>
+                            <option value="Profesorado 6º Primaria">Profesorado 6º Primaria</option>
+                            <option value="Educadora Familiar">Educadora Familiar</option>
+                            <option value="Trabajadora Social Eq. Familias">Trabajadora Social Eq. Familias</option>
+                            <option value="Psicóloga Eq. Familia">Psicóloga Eq. Familia</option>
+                            <option value="Pedagogo Eq. FARO">Pedagogo Eq. FARO</option>
+                            <option value="Psicóloga Eq. FARO">Psicóloga Eq. FARO</option>
+                            <option value="Trabajadora Social Eq. FARO">Trabajadora Social Eq. FARO</option>
+                            <option value="Miembro Mesa Salud">Miembro Mesa Salud</option>
+                            <option value="Otro (Ciudadanía, Asociación, etc.)">Otro (Ciudadanía, Asociación, etc.)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="comentario">Tu Comentario, Reflexión o Propuesta *</label>
+                        <textarea id="comentario" required placeholder="Comparte tu perspectiva profesional, preguntas o propuestas de actuación..."></textarea>
+                    </div>
+                    
+                    <button type="submit" class="btn-enviar">📤 Enviar Comentario</button>
+                </form>
+                
+                <div id="mensajeExito" class="mensaje-exito">
+                    ✅ ¡Comentario enviado exitosamente! Gracias por tu aporte al diálogo multidisciplinar.
+                </div>
+                
+                <div id="mensajeError" class="mensaje-error">
+                    ❌ Hubo un error al enviar el comentario. Por favor, verifica la configuración de Google Sheets o inténtalo de nuevo.
+                </div>
+                
+                <div class="comentarios-lista" id="listaComentarios">
+                    <div class="config-pendiente">
+                        <strong>⚙️ Configuración de Google Sheets Pendiente</strong><br><br>
+                        Para activar el sistema de comentarios colaborativo, sigue las instrucciones en el archivo 
+                        <strong>INSTRUCCIONES_GOOGLE_SHEETS.txt</strong> que se incluye con este dashboard.<br><br>
+                        Una vez configurado, los comentarios de todos los profesionales quedarán registrados aquí.
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p><strong>📊 Dashboard de Estrés Infantil - IECI</strong></p>
+            <p>Generado: Noviembre 2025 | 49 estudiantes | 2 colegios | 6 ámbitos evaluados</p>
+            <p style="margin-top: 15px; font-size: 0.9em;">
+                Herramienta para la coordinación multidisciplinar en la promoción del bienestar infantil
+            </p>
+        </div>
+    </div>
+    
+    <script>
+        // ==================== CONFIGURACIÓN GOOGLE SHEETS ====================
+        // IMPORTANTE: Reemplaza esta URL con la URL de tu Google Apps Script Web App
+        const WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbw511O9P3Z8AUu2kUWj7mFEM2_yBbC_DCqajuxxjQGj5OSzEExRZ_bYPrk-0Bc_7rIW8Q/exec';
+        // Ejemplo: 'https://script.google.com/macros/s/AKfycbx.../exec'
+        // =====================================================================
+        
+        // DATOS EMBEBIDOS
+        const DATOS = {
+            "gauge_salud_valor": 48.41,
+            "gauge_escolar_valor": 45.67,
+            "gauge_familiar_valor": 44.24,
+            "categorias_data": [
+                {"ambito": "SALUD", "sin_problemas": 41, "leve": 2, "grave": 6},
+                {"ambito": "ESCOLAR", "sin_problemas": 43, "leve": 6, "grave": 0},
+                {"ambito": "FAMILIAR", "sin_problemas": 45, "leve": 2, "grave": 2}
+            ],
+            "sexo_data": [
+                {"ambito": "SALUD", "varon": 49.79, "mujer": 46.57},
+                {"ambito": "ESCOLAR", "varon": 46.14, "mujer": 45.05},
+                {"ambito": "FAMILIAR", "varon": 45.46, "mujer": 42.62},
+                {"ambito": "ESTRÉS TOTAL", "varon": 46.93, "mujer": 43.48}
+            ],
+            "radar_data": [
+                {"colegio": "Nicolás Díaz Dorta", "salud": 49.28, "escolar": 45.03, "familiar": 42.0},
+                {"colegio": "La Cuesta", "salud": 47.15, "escolar": 46.6, "familiar": 47.5}
+            ],
+            "casos_criticos": [
+                {"codigo": "N506", "sexo": "Varón", "curso": "5º Primaria", "colegio": "Nicolás Díaz Dorta", "salud": 67, "escolar": 62, "familiar": 43, "total": 60},
+                {"codigo": "N507", "sexo": "Mujer", "curso": "5º Primaria", "colegio": "Nicolás Díaz Dorta", "salud": 69, "escolar": 48, "familiar": 44, "total": 55},
+                {"codigo": "N614", "sexo": "Varón", "curso": "6º Primaria", "colegio": "Nicolás Díaz Dorta", "salud": 67, "escolar": 35, "familiar": 53, "total": 52},
+                {"codigo": "N618", "sexo": "Varón", "curso": "6º Primaria", "colegio": "Nicolás Díaz Dorta", "salud": 67, "escolar": 61, "familiar": 37, "total": 58},
+                {"codigo": "N620", "sexo": "Varón", "curso": "6º Primaria", "colegio": "Nicolás Díaz Dorta", "salud": 67, "escolar": 48, "familiar": 68, "total": 64},
+                {"codigo": "L503", "sexo": "Varón", "curso": "5º Primaria", "colegio": "La Cuesta", "salud": 67, "escolar": 56, "familiar": 36, "total": 55}
+            ],
+            "perfiles": {"Bajo Riesgo": 42, "Riesgo Moderado": 6, "Alto Riesgo": 1},
+            "correlaciones": {
+                "SALUD": {"SALUD": 1.0, "ESCOLAR": 0.364, "FAMILIAR": 0.275, "ESTRÉS TOTAL": 0.761},
+                "ESCOLAR": {"SALUD": 0.364, "ESCOLAR": 1.0, "FAMILIAR": 0.189, "ESTRÉS TOTAL": 0.726},
+                "FAMILIAR": {"SALUD": 0.275, "ESCOLAR": 0.189, "FAMILIAR": 1.0, "ESTRÉS TOTAL": 0.606},
+                "ESTRÉS TOTAL": {"SALUD": 0.761, "ESCOLAR": 0.726, "FAMILIAR": 0.606, "ESTRÉS TOTAL": 1.0}
+            },
+            "estadisticos": {
+                "SALUD": {"media": 48.41, "mediana": 47.0, "dt": 8.93, "min": 34, "max": 69, "p25": 42.0, "p75": 53.0},
+                "ESCOLAR": {"media": 45.67, "mediana": 43.0, "dt": 8.47, "min": 35, "max": 62, "p25": 37.0, "p75": 54.0},
+                "FAMILIAR": {"media": 44.24, "mediana": 44.0, "dt": 8.41, "min": 36, "max": 68, "p25": 37.0, "p75": 51.0},
+                "ESTRÉS TOTAL": {"media": 45.45, "mediana": 44.0, "dt": 7.44, "min": 35, "max": 64, "p25": 40.0, "p75": 52.0}
+            }
+        };
+        
+        // FUNCIONES DE NAVEGACIÓN
+        function cambiarTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            
+            // Si cambiamos a la pestaña de Resumen (donde están los comentarios), cargarlos
+            if (tabId === 'resumen' && WEBAPP_URL !== 'AQUI_VA_TU_URL_DE_GOOGLE_APPS_SCRIPT') {
+                console.log('📋 Pestaña Resumen activada, cargando comentarios...');
+                setTimeout(() => cargarComentarios(), 500);
+            }
+        }
+        
+        // FUNCIONES DE VISUALIZACIÓN
+        function crearBarras() {
+            const data = DATOS.categorias_data;
+            const trace1 = {
+                y: data.map(d => d.ambito),
+                x: data.map(d => d.sin_problemas),
+                name: '✓ Sin problemas',
+                type: 'bar',
+                orientation: 'h',
+                marker: { color: '#2ECC71' },
+                text: data.map(d => d.sin_problemas),
+                textposition: 'inside',
+                textfont: { size: 16, color: 'white' }
+            };
+            const trace2 = {
+                y: data.map(d => d.ambito),
+                x: data.map(d => d.leve),
+                name: '⚠ Atención leve',
+                type: 'bar',
+                orientation: 'h',
+                marker: { color: '#F39C12' },
+                text: data.map(d => d.leve),
+                textposition: 'inside',
+                textfont: { size: 16, color: 'white' }
+            };
+            const trace3 = {
+                y: data.map(d => d.ambito),
+                x: data.map(d => d.grave),
+                name: '🚨 Requieren apoyo',
+                type: 'bar',
+                orientation: 'h',
+                marker: { color: '#E74C3C' },
+                text: data.map(d => d.grave),
+                textposition: 'inside',
+                textfont: { size: 16, color: 'white' }
+            };
+            
+            const layout = {
+                title: { text: '¿En qué ámbitos hay más necesidad de atención?', font: { size: 22 } },
+                barmode: 'stack',
+                height: 400,
+                xaxis: { title: 'Número de estudiantes' },
+                legend: { orientation: 'h', y: 1.1 },
+                paper_bgcolor: 'white',
+                plot_bgcolor: '#FAFAFA'
+            };
+            
+            Plotly.newPlot('grafico_barras', [trace1, trace2, trace3], layout, {responsive: true});
+        }
+        
+        function crearGauge(id, valor, titulo, color) {
+            const data = [{
+                type: "indicator",
+                mode: "gauge+number+delta",
+                value: valor,
+                title: { text: titulo, font: { size: 18 } },
+                delta: { reference: 50, increasing: { color: "#E74C3C" }, decreasing: { color: "#2ECC71" } },
+                gauge: {
+                    axis: { range: [null, 70], tickwidth: 1 },
+                    bar: { color: color },
+                    steps: [
+                        { range: [0, 55], color: "#D5F4E6" },
+                        { range: [55, 66], color: "#FFF4E6" },
+                        { range: [66, 70], color: "#FFE5E5" }
+                    ],
+                    threshold: { line: { color: "red", width: 4 }, value: 66 }
+                }
+            }];
+            
+            const layout = { height: 300, margin: { l: 20, r: 20, t: 60, b: 20 }, paper_bgcolor: 'white' };
+            Plotly.newPlot(id, data, layout, {responsive: true});
+        }
+        
+        function crearComparacionSexo() {
+            const data = DATOS.sexo_data;
+            const trace1 = {
+                x: data.map(d => d.ambito),
+                y: data.map(d => d.varon),
+                name: '👦 Varón',
+                type: 'bar',
+                marker: { color: '#4A90E2' },
+                text: data.map(d => d.varon.toFixed(1)),
+                textposition: 'outside'
+            };
+            const trace2 = {
+                x: data.map(d => d.ambito),
+                y: data.map(d => d.mujer),
+                name: '👧 Mujer',
+                type: 'bar',
+                marker: { color: '#E91E63' },
+                text: data.map(d => d.mujer.toFixed(1)),
+                textposition: 'outside'
+            };
+            
+            const layout = {
+                title: { text: '👦 Niños vs 👧 Niñas', font: { size: 22 } },
+                barmode: 'group',
+                height: 450,
+                yaxis: { title: 'Nivel promedio de estrés' },
+                shapes: [{ type: 'line', x0: -0.5, x1: 3.5, y0: 50, y1: 50, line: { dash: 'dash', color: 'gray' } }],
+                paper_bgcolor: 'white',
+                plot_bgcolor: '#FAFAFA'
+            };
+            
+            Plotly.newPlot('grafico_sexo', [trace1, trace2], layout, {responsive: true});
+        }
+        
+        function crearRadar() {
+            const data = DATOS.radar_data;
+            const traces = data.map(d => ({
+                type: 'scatterpolar',
+                r: [d.salud, d.escolar, d.familiar, d.salud],
+                theta: ['SALUD', 'ESCOLAR', 'FAMILIAR', 'SALUD'],
+                fill: 'toself',
+                name: d.colegio,
+                line: { width: 3 }
+            }));
+            
+            const layout = {
+                title: { text: '🏫 Dos Colegios', font: { size: 22 } },
+                polar: { radialaxis: { visible: true, range: [35, 55] } },
+                height: 500,
+                paper_bgcolor: 'white'
+            };
+            
+            Plotly.newPlot('grafico_radar', traces, layout, {responsive: true});
+        }
+        
+        function crearPerfiles() {
+            const perfiles = DATOS.perfiles;
+            const data = [{
+                type: 'pie',
+                labels: Object.keys(perfiles),
+                values: Object.values(perfiles),
+                marker: { colors: ['#2ECC71', '#F39C12', '#E74C3C'] },
+                hole: 0.4,
+                textinfo: 'label+percent',
+                textfont: { size: 14 }
+            }];
+            
+            const layout = {
+                title: { text: 'Perfiles de Riesgo', font: { size: 22 } },
+                height: 500,
+                paper_bgcolor: 'white',
+                annotations: [{ text: 'Total<br>49', x: 0.5, y: 0.5, font: { size: 16 }, showarrow: false }]
+            };
+            
+            Plotly.newPlot('grafico_perfiles', data, layout, {responsive: true});
+        }
+        
+        function crearCorrelaciones() {
+            const corr = DATOS.correlaciones;
+            const vars = ['SALUD', 'ESCOLAR', 'FAMILIAR', 'ESTRÉS TOTAL'];
+            const z = vars.map(v1 => vars.map(v2 => corr[v1][v2]));
+            
+            const data = [{
+                z: z,
+                x: vars,
+                y: vars,
+                type: 'heatmap',
+                colorscale: 'RdBu',
+                zmid: 0,
+                text: z.map(row => row.map(val => val.toFixed(3))),
+                texttemplate: '%{text}',
+                textfont: { size: 14 },
+                colorbar: { title: 'Correlación' }
+            }];
+            
+            const layout = {
+                title: { text: 'Correlaciones', font: { size: 22 } },
+                height: 500,
+                paper_bgcolor: 'white'
+            };
+            
+            Plotly.newPlot('grafico_correlaciones', data, layout, {responsive: true});
+        }
+        
+        function crearTablaCasos() {
+            const casos = DATOS.casos_criticos;
+            let html = `<thead><tr>
+                <th>Código</th><th>Perfil</th><th>Colegio</th>
+                <th>Salud</th><th>Escolar</th><th>Familiar</th><th>Total</th>
+            </tr></thead><tbody>`;
+            
+            casos.forEach(c => {
+                const rowStyle = c.codigo === 'N620' ? ' style="background: #FFEBEE;"' : '';
+                const saludClass = c.salud > 66 ? 'valor-grave' : '';
+                const familiarClass = c.familiar > 66 ? 'valor-grave' : '';
+                html += `<tr${rowStyle}>
+                    <td><strong>${c.codigo}</strong></td>
+                    <td>${c.sexo}, ${c.curso}</td>
+                    <td>${c.colegio}</td>
+                    <td class="${saludClass}">${c.salud}</td>
+                    <td>${c.escolar}</td>
+                    <td class="${familiarClass}">${c.familiar}</td>
+                    <td>${c.total}</td>
+                </tr>`;
+            });
+            
+            html += '</tbody>';
+            document.getElementById('tabla_casos').innerHTML = html;
+        }
+        
+        function crearTablaEstadisticas() {
+            const stats = DATOS.estadisticos;
+            let html = `<thead><tr>
+                <th>Ámbito</th><th>Media</th><th>Mediana</th><th>DT</th>
+                <th>Mín</th><th>Máx</th><th>P25</th><th>P75</th>
+            </tr></thead><tbody>`;
+            
+            Object.keys(stats).forEach(amb => {
+                const s = stats[amb];
+                html += `<tr>
+                    <td><strong>${amb}</strong></td>
+                    <td>${s.media.toFixed(1)}</td>
+                    <td>${s.mediana.toFixed(1)}</td>
+                    <td>${s.dt.toFixed(1)}</td>
+                    <td>${s.min}</td>
+                    <td>${s.max}</td>
+                    <td>${s.p25.toFixed(1)}</td>
+                    <td>${s.p75.toFixed(1)}</td>
+                </tr>`;
+            });
+            
+            html += '</tbody>';
+            document.getElementById('tabla_estadisticas').innerHTML = html;
+        }
+        
+        // SISTEMA DE COMENTARIOS CORREGIDO
+        function enviarComentario(event) {
+            event.preventDefault();
+            
+            if (WEBAPP_URL === 'AQUI_VA_TU_URL_DE_GOOGLE_APPS_SCRIPT') {
+                alert('⚠️ Por favor, configura primero la URL de Google Apps Script en el código.\n\nConsulta el archivo INSTRUCCIONES_GOOGLE_SHEETS.txt para más información.');
+                return;
+            }
+            
+            const rol = document.getElementById('rol').value;
+            const comentario = document.getElementById('comentario').value;
+            const fecha = new Date().toLocaleString('es-ES', { 
+                year: 'numeric', 
+                month: '2-digit', 
+                day: '2-digit', 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+            
+            // ESTRUCTURA CORREGIDA - Solo 3 campos
+            const datos = {
+                fecha: fecha,
+                rol: rol,
+                comentario: comentario
+            };
+            
+            console.log('📤 Enviando comentario:', datos);
+            
+            // Enviar con fetch
+            fetch(WEBAPP_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(datos)
+            })
+            .then(() => {
+                console.log('✅ Comentario enviado correctamente');
+                document.getElementById('mensajeExito').style.display = 'block';
+                document.getElementById('mensajeError').style.display = 'none';
+                document.getElementById('formComentarios').reset();
+                
+                // Ocultar mensaje después de 5 segundos
+                setTimeout(() => {
+                    document.getElementById('mensajeExito').style.display = 'none';
+                }, 5000);
+                
+                // Recargar comentarios después de 3 segundos (dar tiempo a que se guarde)
+                setTimeout(() => { 
+                    cargarComentarios(); 
+                }, 3000);
+            })
+            .catch(error => {
+                console.error('❌ Error al enviar comentario:', error);
+                document.getElementById('mensajeError').style.display = 'block';
+                document.getElementById('mensajeExito').style.display = 'none';
+            });
+        }
+        
+        function cargarComentarios() {
+            if (WEBAPP_URL === 'AQUI_VA_TU_URL_DE_GOOGLE_APPS_SCRIPT') {
+                return;
+            }
+            
+            console.log('📥 Cargando comentarios desde Google Sheets...');
+            
+            fetch(WEBAPP_URL + '?action=get')
+            .then(response => response.json())
+            .then(data => {
+                console.log('📊 Comentarios recibidos:', data);
+                const lista = document.getElementById('listaComentarios');
+                
+                if (data && data.length > 0) {
+                    let html = '<h3 style="margin-bottom: 20px; color: #667eea; font-family: \'Segoe UI\', sans-serif;">📝 Comentarios del Equipo Multidisciplinar (' + data.length + ')</h3>';
+                    
+                    // Mostrar más recientes primero
+                    data.reverse().forEach((item, index) => {
+                        const timestamp = item.timestamp || Date.now();
+                        html += `
+                            <div class="comentario-item" id="comentario-${timestamp}">
+                                <div class="comentario-header">
+                                    <span class="comentario-rol">🏷️ ${item.rol || 'Sin rol'}</span>
+                                    <span style="display: flex; align-items: center; gap: 15px;">
+                                        <span>📅 ${item.fecha}</span>
+                                        <button onclick="borrarComentario(${timestamp})" 
+                                                style="background: #E74C3C; color: white; border: none; padding: 6px 12px; border-radius: 5px; cursor: pointer; font-size: 0.85em; font-family: 'Segoe UI', sans-serif;"
+                                                title="Borrar este comentario">
+                                            🗑️ Borrar
+                                        </button>
+                                    </span>
+                                </div>
+                                <div class="comentario-texto">${item.comentario || 'Sin comentario'}</div>
+                            </div>
+                        `;
+                    });
+                    
+                    lista.innerHTML = html;
+                    console.log('✅ Comentarios cargados y mostrados correctamente');
+                } else {
+                    lista.innerHTML = '<div style="text-align: center; color: #999; padding: 40px; font-family: \'Segoe UI\', sans-serif;">Aún no hay comentarios. ¡Sé el primero en compartir tu perspectiva!</div>';
+                    console.log('ℹ️ No hay comentarios aún');
+                }
+            })
+            .catch(error => {
+                console.error('❌ Error al cargar comentarios:', error);
+                const lista = document.getElementById('listaComentarios');
+                lista.innerHTML = '<div class="config-pendiente">⚠️ Error al cargar comentarios. Verifica tu conexión y la configuración de Google Sheets.</div>';
+            });
+        }
+        
+        function borrarComentario(timestamp) {
+            if (!confirm('¿Estás seguro de que quieres borrar este comentario?')) {
+                return;
+            }
+            
+            console.log('🗑️ Borrando comentario con timestamp:', timestamp);
+            
+            // Llamar a la función de Apps Script para borrar
+            fetch(WEBAPP_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'delete',
+                    timestamp: timestamp
+                })
+            })
+            .then(() => {
+                console.log('✅ Comentario borrado');
+                // Ocultar visualmente el comentario inmediatamente
+                const elemento = document.getElementById('comentario-' + timestamp);
+                if (elemento) {
+                    elemento.style.opacity = '0.3';
+                    elemento.style.textDecoration = 'line-through';
+                }
+                // Recargar lista después de 2 segundos
+                setTimeout(() => cargarComentarios(), 2000);
+            })
+            .catch(error => {
+                console.error('❌ Error al borrar:', error);
+                alert('Error al borrar el comentario. Inténtalo de nuevo.');
+            });
+        }
+        
+        // INICIALIZAR TODO
+        window.addEventListener('load', function() {
+            console.log('🚀 Inicializando dashboard...');
+            crearBarras();
+            crearGauge('gauge_salud', DATOS.gauge_salud_valor, 'Estrés en SALUD', '#FF6B6B');
+            crearGauge('gauge_escolar', DATOS.gauge_escolar_valor, 'Estrés ESCOLAR', '#4ECDC4');
+            crearGauge('gauge_familiar', DATOS.gauge_familiar_valor, 'Estrés FAMILIAR', '#95E1D3');
+            crearComparacionSexo();
+            crearRadar();
+            crearPerfiles();
+            crearCorrelaciones();
+            crearTablaCasos();
+            crearTablaEstadisticas();
+            
+            console.log('✅ Dashboard inicializado correctamente');
+            
+            // Intentar cargar comentarios si está configurado
+            if (WEBAPP_URL !== 'AQUI_VA_TU_URL_DE_GOOGLE_APPS_SCRIPT') {
+                console.log('🔄 Google Sheets configurado, cargando comentarios iniciales...');
+                setTimeout(() => cargarComentarios(), 1000);
+            } else {
+                console.log('⚠️ Google Sheets no configurado - sistema de comentarios inactivo');
+            }
+        });
+    </script>
+</body>
+</html>
